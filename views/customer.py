@@ -5,7 +5,6 @@ import re
 import time
 
 import streamlit as st
-from google.genai import types
 
 import helpdesk_agent as agent
 import store
@@ -13,7 +12,7 @@ import ui
 
 ss = st.session_state
 for key, default in {"chat_id": None, "customer_name": "", "messages": [],
-                     "gemini_history": [], "pending": None}.items():
+                     "ai_history": [], "pending": None}.items():
     ss.setdefault(key, default)
 
 SUGGESTIONS = [
@@ -44,7 +43,7 @@ def start_chat(name: str) -> None:
         "it, change its size, or ask for a refund. How can I help?"
     )
     store.add_message(chat["id"], "assistant", greeting)
-    ss.update(chat_id=chat["id"], customer_name=name, gemini_history=[], pending=None,
+    ss.update(chat_id=chat["id"], customer_name=name, ai_history=[], pending=None,
               messages=[{"role": "assistant", "text": greeting, "time": store.now_str()}])
 
 
@@ -72,7 +71,7 @@ def typewriter(slot, text: str, steps: list[str]) -> None:
 def answer(text: str) -> None:
     """Run the AI for the pending message, showing live progress, then log the reply."""
     tools = agent.HelpDeskTools(ss.customer_name, ss.chat_id)
-    history = ss.gemini_history + [types.Content(role="user", parts=[types.Part(text=text)])]
+    history = ss.ai_history + [{"role": "user", "content": text}]
     public_steps, admin_steps = [], []
     error_detail = ""
 
@@ -113,7 +112,7 @@ def answer(text: str) -> None:
         status.update(label=done, state="complete", expanded=False)
         slot = st.empty()
         typewriter(slot, reply_text, public_steps)
-        ss.gemini_history = new_history
+        ss.ai_history = new_history
 
     ss.messages.append({"role": "assistant", "text": reply_text, "time": store.now_str(),
                         "steps": public_steps, "error": bool(error_detail)})
@@ -166,7 +165,7 @@ with st.sidebar:
     )
     if st.button("Start a new chat", icon=":material/add_comment:", width="stretch",
                  disabled=bool(ss.pending)):
-        ss.update(chat_id=None, customer_name="", messages=[], gemini_history=[], pending=None)
+        ss.update(chat_id=None, customer_name="", messages=[], ai_history=[], pending=None)
         st.rerun()
 
 footnote_under_input()

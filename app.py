@@ -3,7 +3,7 @@
 import streamlit as st
 from dotenv import load_dotenv
 
-load_dotenv()  # GEMINI_API_KEY, ADMIN_PASSCODE, optional CHAAND_TODAY / GEMINI_MODEL
+load_dotenv()  # ANTHROPIC_API_KEY, ADMIN_PASSCODE, optional CHAAND_TODAY / CLAUDE_MODEL
 
 import ui  # noqa: E402  (after load_dotenv so modules see the env)
 

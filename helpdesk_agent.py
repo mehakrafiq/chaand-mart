@@ -1,4 +1,4 @@
-"""Gemini tool-calling loop for the Chaand Mart web help desk.
+"""Claude tool-calling loop for the Chaand Mart web help desk.
 
 Differences from the CLI agent (agent.py):
   * Refunds never move money here. They become a *pending* request that a staff
@@ -11,17 +11,17 @@ Differences from the CLI agent (agent.py):
     assistant is checking while it works.
 """
 
+import json
 import os
 
-from google import genai
-from google.genai import types
+import anthropic
 
 import guards
 import store
 from brain import SUPPORT_EMAIL, system_instruction
 from rag_lab import keyword_search, load_chunks
 
-MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.1-flash-lite")
+MODEL = os.environ.get("CLAUDE_MODEL", "claude-haiku-5-5")
 MAX_TURNS = 5
 FALLBACK_MESSAGE = (
     "We're unable to process your request at the moment. Please try again later, "
@@ -30,7 +30,7 @@ FALLBACK_MESSAGE = (
 
 
 class AgentUnavailable(Exception):
-    """Anything that stops us getting a proper answer from Gemini."""
+    """Anything that stops us getting a proper answer from Claude."""
 
 
 # ---------------------------------------------------------------- tools
@@ -116,68 +116,68 @@ class HelpDeskTools:
             return {"error": f"unknown tool {name}"}
         try:
             return fn(**args)
-        except Exception as e:  # wrong arguments etc.: tell Gemini, don't crash
+        except Exception as e:  # wrong arguments etc.: tell Claude, don't crash
             return {"error": f"could not run {name}: {e}"}
 
 
 ORDER_ID_PROP = {"type": "string",
                  "description": "The 4-digit order number the customer wrote, e.g. 1203. Never guess it."}
 
-TOOLS = types.Tool(function_declarations=[
-    types.FunctionDeclaration(
+TOOLS = [  # Claude tool definitions: name, description, input_schema
+    dict(
         name="look_up_order",
         description=(
             "Reads one of THIS customer's orders: item, size, price (PKR), city, delivery status, stage "
             "(in warehouse / on the way / delivered) and whether the 14-day refund/exchange window is open. "
             "Changes nothing. Returns an error if the number is invalid or the order isn't theirs."),
-        parameters_json_schema={"type": "object", "properties": {"order_id": ORDER_ID_PROP},
+        input_schema={"type": "object", "properties": {"order_id": ORDER_ID_PROP},
                                 "required": ["order_id"]},
     ),
-    types.FunctionDeclaration(
+    dict(
         name="check_stock",
         description=(
             "Counts pieces in stock for an item in one size. Changes nothing. No order number needed. "
             "Use for 'do you have X in size Y?' and before request_exchange. "
             "Returns {item, size, pieces, available} or an error (may list sizes_in_stock)."),
-        parameters_json_schema={"type": "object", "properties": {
+        input_schema={"type": "object", "properties": {
             "item": {"type": "string", "description": "Item name or part of it, e.g. khaddar kurta"},
             "size": {"type": "string", "description": "Size, e.g. S, M, L, XL or 40"}},
             "required": ["item", "size"]},
     ),
-    types.FunctionDeclaration(
+    dict(
         name="browse_stock",
         description=(
             "Lists what Chaand Mart sells and which sizes are in stock. Changes nothing. No order number needed. "
             "Use when the customer asks what's available, which sizes an item comes in, or names an item "
             "without a size. search = item name or part of it (e.g. kurta, khussa); leave empty to list everything. "
             "Returns a list of {item, in_stock: {size: pieces}, out_of_stock: [sizes]}."),
-        parameters_json_schema={"type": "object", "properties": {
+        input_schema={"type": "object", "properties": {
             "search": {"type": "string", "description": "Item name or part of it; empty for all items"}}},
     ),
-    types.FunctionDeclaration(
+    dict(
         name="search_shop_docs",
         description=(
             "Searches Chaand Mart's own shop documents (delivery, fabric care and washing, payments, sizes, "
             "the FAQ and about the shop) and returns the most relevant pieces. Changes nothing. No order "
             "number needed. Returns a list of {file, heading, text}, or an empty list if nothing matches."),
-        parameters_json_schema={"type": "object", "properties": {
+        input_schema={"type": "object", "properties": {
             "query": {"type": "string",
                       "description": "The key words of the customer's question, e.g. khaddar shrink wash"}},
             "required": ["query"]},
     ),
-    types.FunctionDeclaration(
+    dict(
         name="request_exchange",
         description=(
             "Logs a request to swap one of this customer's orders to another size. Staff carry it out, so "
             "never say the exchange is done. The code enforces the policy and returns allowed=false with a "
             "reason if it's outside the 14-day window, on the way, out of stock, or already requested. "
             "Use only when the customer wants a different size and gave the order number."),
-        parameters_json_schema={"type": "object", "properties": {
+        input_schema={"type": "object", "properties": {
             "order_id": ORDER_ID_PROP,
             "new_size": {"type": "string", "description": "The size the customer wants, e.g. M, L or 40"}},
             "required": ["order_id", "new_size"]},
     ),
-    types.FunctionDeclaration(
+    dict(
         name="request_refund",
         description=(
             "Sends a refund (or, for orders not yet dispatched, a cancellation) request to Chaand Mart staff "
@@ -185,12 +185,12 @@ TOOLS = types.Tool(function_declarations=[
             "approval', so tell the customer the request is with our team, never that they are refunded. "
             "Returns allowed=false with a reason when policy doesn't allow it. Use only when the customer "
             "clearly asks for their money back or to cancel, and gave the order number. Call once per order."),
-        parameters_json_schema={"type": "object", "properties": {
+        input_schema={"type": "object", "properties": {
             "order_id": ORDER_ID_PROP,
             "reason": {"type": "string", "description": "Short reason in the customer's words"}},
             "required": ["order_id", "reason"]},
     ),
-])
+]
 
 
 # ---------------------------------------------------------------- progress labels
@@ -225,15 +225,12 @@ def result_label(name: str, result) -> str:
 
 # ---------------------------------------------------------------- the loop
 
-def _client() -> genai.Client:
-    key = os.environ.get("GEMINI_API_KEY", "").strip()
-    if not key or key == "paste-your-key-here":
-        raise AgentUnavailable("GEMINI_API_KEY is not set")
-    try:
-        # timeout is in milliseconds; a stuck request becomes the friendly fallback message
-        return genai.Client(api_key=key, http_options=types.HttpOptions(timeout=45_000))
-    except Exception as e:
-        raise AgentUnavailable(f"could not create Gemini client: {e}") from e
+def _client() -> anthropic.Anthropic:
+    key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
+    if not key or key.startswith("paste-your"):
+        raise AgentUnavailable("ANTHROPIC_API_KEY is not set")
+    # timeout is in seconds; a stuck request becomes the friendly fallback message
+    return anthropic.Anthropic(api_key=key, timeout=45.0, max_retries=1)
 
 
 def run_turn(history: list, tools: HelpDeskTools, client=None):
@@ -244,47 +241,49 @@ def run_turn(history: list, tools: HelpDeskTools, client=None):
         {"type": "reply", "text", "history", "tokens"}      final answer + updated history
 
     Raises AgentUnavailable on any failure (missing key, API error, empty answer...).
-    `history` is not modified; the updated copy comes back in the reply event.
+    `history` is a list of Claude messages ({"role": ..., "content": ...}) ending with the
+    customer's new message. It is not modified; the updated copy comes back in the reply event.
     """
     working = list(history)
     client = client or _client()
-    config = types.GenerateContentConfig(
-        system_instruction=system_instruction(tools.customer_name),
-        tools=[TOOLS],
-        automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
-    )
+    system = system_instruction(tools.customer_name)
     tokens = 0
     for _ in range(MAX_TURNS):
         try:
-            response = client.models.generate_content(model=MODEL, contents=working, config=config)
-        except Exception as e:
-            raise AgentUnavailable(f"{type(e).__name__}: {e}") from e
+            response = client.messages.create(
+                model=MODEL, max_tokens=16000, system=system, tools=TOOLS, messages=working)
+        except anthropic.APIStatusError as e:
+            raise AgentUnavailable(f"Claude API error {e.status_code}: {e.message}") from e
+        except anthropic.APIConnectionError as e:
+            raise AgentUnavailable(f"could not reach Claude: {e}") from e
 
-        if getattr(response, "usage_metadata", None) and response.usage_metadata.total_token_count:
-            tokens += response.usage_metadata.total_token_count
-        if not response.candidates or not response.candidates[0].content \
-                or not response.candidates[0].content.parts:
-            raise AgentUnavailable("Gemini returned an empty response")
+        tokens += response.usage.input_tokens + response.usage.output_tokens
+        # keep Claude's whole answer (thinking + text + tool calls) exactly as it came back
+        working.append({"role": "assistant", "content": response.content})
 
-        reply = response.candidates[0].content
-        calls = [p.function_call for p in reply.parts if p.function_call]
+        if response.stop_reason == "refusal":
+            raise AgentUnavailable("Claude declined to answer")
+        if response.stop_reason == "max_tokens":
+            raise AgentUnavailable("Claude's answer was cut off")
+
+        calls = [b for b in response.content if b.type == "tool_use"]
         if not calls:
-            text = "".join(p.text for p in reply.parts if p.text and not getattr(p, "thought", False)).strip()
+            text = "".join(b.text for b in response.content if b.type == "text").strip()
             if not text:
-                raise AgentUnavailable("Gemini returned no text")
-            working.append(reply)
+                raise AgentUnavailable("Claude returned no text")
             yield {"type": "reply", "text": text, "history": working, "tokens": tokens}
             return
 
-        working.append(reply)
-        parts = []
+        results = []  # every tool result goes back together, in one user message
         for call in calls:
-            args = dict(call.args or {})
+            args = dict(call.input or {})
             yield {"type": "step", "name": call.name, "args": args, "label": step_label(call.name, args)}
             result = tools.call(call.name, args)
             yield {"type": "step_done", "name": call.name, "args": args, "result": result,
                    "label": result_label(call.name, result)}
-            parts.append(types.Part.from_function_response(name=call.name, response={"result": result}))
-        working.append(types.Content(role="user", parts=parts))
+            results.append({"type": "tool_result", "tool_use_id": call.id,
+                            "content": json.dumps(result, ensure_ascii=False, default=str),
+                            "is_error": isinstance(result, dict) and "error" in result})
+        working.append({"role": "user", "content": results})
 
     raise AgentUnavailable(f"no answer after {MAX_TURNS} model turns")
