@@ -1,0 +1,17 @@
+# Secrets: never bake the real environment file into the image.
+# Keys are supplied when the container starts.
+.env
+
+# Local virtual environment (the image builds its own).
+.venv
+
+# Python bytecode caches, at the root and in every subfolder.
+__pycache__
+**/__pycache__
+
+# Runtime-generated data that shouldn't ship in the image.
+chat_logs
+lab_state
+
+# Git metadata.
+.git

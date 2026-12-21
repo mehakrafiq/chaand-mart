@@ -1,0 +1,13 @@
+.env
+.venv/
+__pycache__/
+chat_logs/
+*.tmp
+
+# Never put keys on GitHub (Streamlit Cloud gets them from its Secrets box)
+.streamlit/secrets.toml
+# Files the app writes while it runs
+guard_log.csv
+order_requests.csv
+.rag_vectors.json
+lab_state/

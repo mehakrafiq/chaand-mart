@@ -1,0 +1,11 @@
+[project]
+name = "chaand-agent"
+version = "0.1.0"
+description = "S17 · Chaand Mart order agent: attack tests and least privilege"
+requires-python = ">=3.12"
+dependencies = [
+    "google-genai==2.29.0",
+    "mcp[cli]>=2.3.0",
+    "python-dotenv==1.1.1",
+    "streamlit>=1.67.0",
+]

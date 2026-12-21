@@ -1,0 +1,32 @@
+# GitHub Actions: our CI/CD pipeline.
+# Every time someone pushes to GitHub, a fresh computer on GitHub runs these steps by itself.
+# If any step fails, it stops there, and the broken version never reaches customers.
+name: Check and pack the help desk
+
+on:
+  push:
+    branches: [main, dev]   # check every push to dev and to main
+  pull_request:
+    branches: [main]        # and every request to merge dev into main
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 1. Get the code
+        uses: actions/checkout@v4
+
+      - name: 2. Install uv
+        uses: astral-sh/setup-uv@v6
+
+      - name: 3. Install the exact libraries from uv.lock
+        run: uv sync --frozen
+
+      - name: 4. Test - does every Python file at least read correctly?
+        run: uv run python -m py_compile app.py ui.py store.py brain.py guards.py rag_lab.py helpdesk_agent.py book_server.py views/customer.py views/admin.py
+
+      - name: 5. Test - does the shop's document search still find the fabric care page?
+        run: uv run python -c "from rag_lab import load_chunks, keyword_search; top = keyword_search('wash khaddar kurta', load_chunks())[0][1]; assert '05_fabric_care' in top['id'], top['id']; print('search OK:', top['id'])"
+
+      - name: 6. Pack the box - build the Docker image
+        run: docker build -t chaand-mart:${{ github.sha }} .

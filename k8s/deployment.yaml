@@ -1,0 +1,50 @@
+# Kubernetes Deployment: our "wish list".
+# We don't start boxes ourselves. We tell Kubernetes what we want,
+# and it keeps making it true: if a copy crashes, it starts a new one.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: chaand-mart-helpdesk
+spec:
+  replicas: 3                           # keep 3 copies running at all times
+  selector:
+    matchLabels:
+      app: chaand-mart-helpdesk
+  strategy:
+    type: RollingUpdate                 # a new version replaces the copies one at a time,
+    rollingUpdate:                      # so the shop never closes during an update
+      maxUnavailable: 1
+  template:                             # what each copy (pod) looks like
+    metadata:
+      labels:
+        app: chaand-mart-helpdesk
+    spec:
+      securityContext:
+        runAsNonRoot: true              # never run as the boss (root)
+        runAsUser: 1000                 # the same normal user as in our Dockerfile
+      containers:
+        - name: helpdesk
+          image: chaand-mart:1.0        # the image built from our Dockerfile
+          ports:
+            - containerPort: 8501       # the box's door
+          envFrom:
+            - secretRef:
+                name: chaand-mart-keys  # keys come from a Kubernetes Secret (see secret.example.yaml)
+          resources:                    # how much of the computer each copy may use
+            requests:
+              cpu: "250m"               # a quarter of one CPU
+              memory: "256Mi"
+            limits:
+              cpu: "1"
+              memory: "512Mi"
+          readinessProbe:               # "are you ready for customers?" Not ready = no visitors sent
+            httpGet:
+              path: /_stcore/health     # Streamlit's built-in health check
+              port: 8501
+            periodSeconds: 10
+          livenessProbe:                # "are you still alive?" No answer = Kubernetes restarts the copy
+            httpGet:
+              path: /_stcore/health
+              port: 8501
+            initialDelaySeconds: 20
+            periodSeconds: 20

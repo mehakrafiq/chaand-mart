@@ -1,0 +1,15 @@
+# Kubernetes Service: the front counter.
+# One fixed address for customers. Behind it, it sends each visitor
+# to one of the healthy copies (it is the load balancer).
+apiVersion: v1
+kind: Service
+metadata:
+  name: chaand-mart-helpdesk
+spec:
+  type: LoadBalancer                # ask the cloud for a public address
+  selector:
+    app: chaand-mart-helpdesk       # send visitors to the pods with this label
+  ports:
+    - port: 80                      # customers knock on the normal web door, 80
+      targetPort: 8501              # the counter passes them to door 8501 inside a copy
+  sessionAffinity: ClientIP         # keep each customer on the same copy, so their chat isn't split

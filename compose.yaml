@@ -1,0 +1,33 @@
+# Docker Compose: start several boxes (containers) together with one command:
+#     docker compose up
+# Both boxes below come from the SAME image (built from our Dockerfile).
+# Compose also gives them a private network, so they can find each other by name.
+
+services:
+
+  # Box 1: the Chaand Mart help desk (the Streamlit website).
+  helpdesk:
+    build: .                      # build the image from the Dockerfile in this folder
+    image: chaand-mart:1.0        # the name and version of that image
+    ports:
+      - "8501:8501"               # laptop door 8501 -> box door 8501
+    env_file: .env                # the keys are handed over when the box starts, never packed inside
+    volumes:
+      - chat_logs:/app/chat_logs  # chats are kept OUTSIDE the box, so a restart doesn't wipe them
+    restart: unless-stopped       # if the box crashes, start it again by itself
+
+  # Box 2: the Book Server (our MCP server), from the same image, with a different start command.
+  book-server:
+    image: chaand-mart:1.0
+    command: ["python", "book_server.py", "--http"]
+    env_file: .env
+    environment:
+      BOOK_SERVER_HOST: "0.0.0.0"               # answer visitors from outside the box
+      BOOK_SERVER_ALLOWED_HOSTS: "book-server"  # other boxes reach it by this name
+    ports:
+      - "8765:8765"
+    restart: unless-stopped
+
+# Storage that lives outside every box.
+volumes:
+  chat_logs:
