@@ -1,5 +1,6 @@
 # Book Server: the Chaand Mart MCP server
 
+# test_change
 ## 1. What it does
 
 Book Server is the order desk for **Chaand Mart's women's garments and shoes**, packaged as an MCP server so any AI agent can use it: our Streamlit help desk, a Slack bot, or Claude Code. Through it an agent can answer questions about the women's garments and shoes we sell (prices, sizes, what's in stock). It can also request a new order for an item in stock, look up an order's status, and process a size exchange. It **cannot process refunds**: there is no refund tool, so customers who want money back are sent to help@chaandmart.com. Only **Claude Code** can edit stock counts directly, through one extra staff tool that no other connection can see. The only other way stock changes is a processed exchange, which moves one piece. All shop rules (14-day exchange window, stock checks, one open request per order) come from `store.py`, so the server follows the same rules as the Streamlit help desk.
