@@ -23,7 +23,7 @@ jobs:
         run: uv sync --frozen
 
       - name: 4. Test - does every Python file at least read correctly?
-        run: uv run python -m py_compile app.py ui.py store.py brain.py guards.py rag_lab.py helpdesk_agent.py book_server.py views/customer.py views/admin.py
+        run: uv run python -m py_compile app.py ui.py store.py brain.py guards.py rag_lab.py helpdesk_agent.py mcp_link.py book_server.py views/customer.py views/admin.py
 
       - name: 5. Test - does the shop's document search still find the fabric care page?
         run: uv run python -c "from rag_lab import load_chunks, keyword_search; top = keyword_search('wash khaddar kurta', load_chunks())[0][1]; assert '05_fabric_care' in top['id'], top['id']; print('search OK:', top['id'])"
