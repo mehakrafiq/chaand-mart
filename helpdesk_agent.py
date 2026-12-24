@@ -17,6 +17,7 @@ import os
 import anthropic
 
 import guards
+import mcp_link
 import store
 from brain import SUPPORT_EMAIL, system_instruction
 from rag_lab import keyword_search, load_chunks
@@ -109,6 +110,10 @@ class HelpDeskTools:
         return store.create_refund_request(order, reason[:300], self.chat_id)
 
     def call(self, name: str, args: dict):
+        if name in mcp_link.USE:  # this tool lives in the Book Server (MCP), which the app started itself
+            if name == "book_request_order":
+                args = {**args, "customer": self.customer_name}  # always the name of THIS chat's customer
+            return mcp_link.call_tool(name, args)
         fn = {"look_up_order": self.look_up_order, "check_stock": self.check_stock,
               "browse_stock": self.browse_stock, "search_shop_docs": self.search_shop_docs,
               "request_exchange": self.request_exchange, "request_refund": self.request_refund}.get(name)
@@ -204,6 +209,9 @@ def step_label(name: str, args: dict) -> str:
         "search_shop_docs": f"Searching our shop documents: {args.get('query', '')}",
         "request_exchange": f"Checking exchange eligibility for order #{oid} (size {args.get('new_size', '')})",
         "request_refund": f"Checking the 14-day refund window for order #{oid}",
+        "book_browse_catalog": f"Asking the Book Server (MCP): prices for {args.get('search') or 'all items'}",
+        "book_request_order": f"Asking the Book Server (MCP) to order {args.get('item', '')} · size "
+                              f"{args.get('size', '')}",
     }.get(name, "Working on it")
 
 
@@ -216,6 +224,11 @@ def result_label(name: str, result) -> str:
         return f"{result['pieces']} in stock" if result["pieces"] else "Out of stock"
     if name == "browse_stock":
         return f"{len(result)} matching item{'s' if len(result) != 1 else ''}" if result else "No matching items"
+    if name == "book_browse_catalog":
+        n = len(result.get("items", []))
+        return f"Book Server: {n} item{'s' if n != 1 else ''} with prices" if n else "Book Server: no matching items"
+    if name == "book_request_order":
+        return f"Book Server: order request {result['request_id']} sent to our team"
     if name in ("request_exchange", "request_refund"):
         if result.get("allowed"):
             return f"Request {result['request_id']} sent to our team"
@@ -247,11 +260,12 @@ def run_turn(history: list, tools: HelpDeskTools, client=None):
     working = list(history)
     client = client or _client()
     system = system_instruction(tools.customer_name)
+    all_tools = TOOLS + list(mcp_link.claude_tools())  # our own tools + the Book Server's (MCP)
     tokens = 0
     for _ in range(MAX_TURNS):
         try:
             response = client.messages.create(
-                model=MODEL, max_tokens=16000, system=system, tools=TOOLS, messages=working)
+                model=MODEL, max_tokens=16000, system=system, tools=all_tools, messages=working)
         except anthropic.APIStatusError as e:
             raise AgentUnavailable(f"Claude API error {e.status_code}: {e.message}") from e
         except anthropic.APIConnectionError as e:

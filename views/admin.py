@@ -256,6 +256,15 @@ def orders_tab() -> None:
     st.caption(f"Windows are measured from today, {store.today():%d %B %Y}. Order notes are typed by "
                "customers and are never shown to the AI.")
 
+    # New orders requested through the Book Server (our MCP server), waiting for staff to confirm.
+    st.markdown("##### New order requests · from the Book Server (MCP)")
+    path = store.BASE / "order_requests.csv"
+    reqs = store._read(path) if path.exists() else []
+    if reqs:
+        st.dataframe(pd.DataFrame(reqs), hide_index=True, width="stretch")
+    else:
+        st.caption("None yet. When a customer asks the help desk to order something, the Book Server adds it here.")
+
     st.markdown("#### Not yet dispatched: act on the spot")
     waiting = [o for o in store.orders() if store.order_stage(o)["stage"] == "warehouse"]
     if not waiting:
