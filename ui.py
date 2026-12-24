@@ -1,4 +1,4 @@
-"""Shared look & feel: Chaand Mart dark-blue/gold theme, chat bubbles, small widgets.
+"""Shared look & feel: Chaand Mart white/navy/gold theme, chat bubbles, small widgets.
 
 All customer and model text goes through html.escape before it is put into HTML.
 """
@@ -35,20 +35,19 @@ CSS = """
   --navy-950: #050E1E; --navy-900: #081730; --navy-800: #0B1F3A; --navy-700: #122A4E;
   --navy-600: #1A3A68; --navy-500: #24497F;
   --gold-600: #B8901F; --gold-500: #D4AF37; --gold-400: #E4C566; --gold-200: #F5E7B8;
-  --ink: #EEE7D5; --muted: #9DB0CF; --danger: #F08A7E; --ok: #7ED3A6;
+  --gold-ink: #8A6A12;  /* darker gold for text on white */
+  --ink: #0B1F3A; --muted: #5A6B85; --danger: #C0392B; --ok: #1E8A55;
 }
 
 .stApp {
-  background:
-    radial-gradient(1200px 500px at 85% -10%, rgba(212,175,55,0.10), transparent 60%),
-    radial-gradient(900px 600px at -10% 110%, rgba(36,73,127,0.45), transparent 60%),
-    linear-gradient(180deg, var(--navy-900), var(--navy-950));
+  background: #FFFFFF;
+  color: var(--ink);
   font-family: 'Manrope', sans-serif;
 }
 [data-testid="stHeader"] { background: transparent; }
 [data-testid="stSidebar"] {
-  background: linear-gradient(180deg, #0A1C38, #06122A);
-  border-right: 1px solid rgba(212,175,55,0.18);
+  background: #FFFFFF;
+  border-right: 1px solid rgba(212,175,55,0.35);
 }
 [data-testid="stBottom"] > div, [data-testid="stBottomBlockContainer"] { background: transparent; }
 h1, h2, h3 { font-family: 'Cormorant Garamond', serif !important; letter-spacing: .3px; }
@@ -57,24 +56,24 @@ h1, h2, h3 { font-family: 'Cormorant Garamond', serif !important; letter-spacing
 .cm-hero {
   display: flex; align-items: center; gap: 16px; padding: 18px 22px; margin-bottom: 14px;
   border-radius: 18px; border: 1px solid rgba(212,175,55,0.28);
-  background: linear-gradient(135deg, rgba(18,42,78,0.95), rgba(8,23,48,0.95));
-  box-shadow: 0 10px 30px rgba(0,0,0,0.35), inset 0 1px 0 rgba(245,231,184,0.06);
+  background: #FFFFFF;
+  box-shadow: 0 6px 20px rgba(11,31,58,0.08);
 }
 .cm-hero .cm-title { font-family: 'Cormorant Garamond', serif; font-size: 1.9rem; font-weight: 700;
-  color: var(--gold-400); line-height: 1.05; }
+  color: var(--gold-ink); line-height: 1.05; }
 .cm-hero .cm-sub { color: var(--muted); font-size: .92rem; margin-top: 2px; }
 .cm-hero .cm-right { margin-left: auto; text-align: right; }
 
 .cm-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px;
   font-size: .76rem; font-weight: 600; letter-spacing: .2px; white-space: nowrap; }
-.cm-pill-ai { background: rgba(212,175,55,0.14); color: var(--gold-400); border: 1px solid rgba(212,175,55,0.45); }
+.cm-pill-ai { background: rgba(212,175,55,0.14); color: var(--gold-ink); border: 1px solid rgba(212,175,55,0.45); }
 .cm-pill-live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ok);
   box-shadow: 0 0 0 0 rgba(126,211,166,.7); animation: cm-pulse 2s infinite; }
 @keyframes cm-pulse { 0% { box-shadow: 0 0 0 0 rgba(126,211,166,.6);} 70% { box-shadow: 0 0 0 8px rgba(126,211,166,0);} 100% { box-shadow: 0 0 0 0 rgba(126,211,166,0);} }
 
 .cm-notice { font-size: .84rem; color: var(--muted); border-left: 3px solid var(--gold-500);
   padding: 8px 12px; background: rgba(212,175,55,0.06); border-radius: 0 10px 10px 0; margin: 4px 0 14px; }
-.cm-notice b { color: var(--gold-200); }
+.cm-notice b { color: var(--ink); }
 .cm-footnote { margin-top: 48px; padding-top: 12px; border-top: 1px solid rgba(212,175,55,0.15);
   font-size: .74rem; color: var(--muted); text-align: center; }
 
@@ -95,14 +94,14 @@ h1, h2, h3 { font-family: 'Cormorant Garamond', serif !important; letter-spacing
 .cm-bubble { padding: 11px 15px; border-radius: 16px; line-height: 1.55; font-size: .95rem; word-wrap: break-word; }
 .cm-bubble p { margin: 0 0 6px; } .cm-bubble p:last-child { margin-bottom: 0; }
 .cm-bubble ul, .cm-bubble ol { margin: 4px 0 6px 18px; padding: 0; }
-.cm-bubble a { color: var(--gold-400); font-weight: 600; }
-.cm-ai .cm-bubble { background: linear-gradient(180deg, #16325C, #112848); color: var(--ink);
-  border: 1px solid rgba(212,175,55,0.22); border-bottom-left-radius: 4px; }
+.cm-bubble a { color: var(--gold-ink); font-weight: 600; }
+.cm-ai .cm-bubble { background: #F4F6FA; color: var(--ink);
+  border: 1px solid rgba(212,175,55,0.35); border-bottom-left-radius: 4px; }
 .cm-user .cm-bubble { background: linear-gradient(135deg, #E9CB6B, #CFA632); color: #0B1F3A;
   border-bottom-right-radius: 4px; font-weight: 500; }
 .cm-bubble.cm-err { background: rgba(240,138,126,0.08); border: 1px dashed rgba(240,138,126,0.6); }
 .cm-steps { margin: 6px 6px 0; font-size: .78rem; color: var(--muted); }
-.cm-steps summary { cursor: pointer; color: var(--gold-400); list-style: none; }
+.cm-steps summary { cursor: pointer; color: var(--gold-ink); list-style: none; }
 .cm-steps summary::-webkit-details-marker { display: none; }
 .cm-steps summary::before { content: "✦ "; }
 .cm-steps ul { margin: 4px 0 0 14px; padding: 0; }
@@ -118,30 +117,30 @@ h1, h2, h3 { font-family: 'Cormorant Garamond', serif !important; letter-spacing
 
 /* status widget ("Chaand Assistant is checking...") lines up with the AI column */
 [data-testid="stExpander"] details { border-radius: 14px !important; border: 1px solid rgba(212,175,55,0.3) !important;
-  background: rgba(18,42,78,0.6); }
+  background: #FFFFFF; }
 
 /* ---------- admin ---------- */
 .cm-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 12px; margin: 6px 0 16px; }
-.cm-kpi { padding: 14px 16px; border-radius: 14px; background: linear-gradient(160deg, #132C52, #0B1F3A);
-  border: 1px solid rgba(212,175,55,0.2); position: relative; overflow: hidden; }
+.cm-kpi { padding: 14px 16px; border-radius: 14px; background: #FFFFFF;
+  border: 1px solid rgba(212,175,55,0.35); position: relative; overflow: hidden; }
 .cm-kpi::after { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px;
   background: linear-gradient(90deg, var(--gold-500), transparent); }
 .cm-kpi.cm-hot { border-color: rgba(212,175,55,0.7); box-shadow: 0 0 0 1px rgba(212,175,55,0.25), 0 8px 24px rgba(212,175,55,0.08); }
-.cm-kpi .v { font-family: 'Manrope', sans-serif; font-variant-numeric: lining-nums tabular-nums; font-size: 1.9rem; font-weight: 700; color: var(--gold-400); line-height: 1; }
+.cm-kpi .v { font-family: 'Manrope', sans-serif; font-variant-numeric: lining-nums tabular-nums; font-size: 1.9rem; font-weight: 700; color: var(--gold-ink); line-height: 1; }
 .cm-kpi .l { font-size: .78rem; color: var(--muted); margin-top: 6px; }
 .cm-badge { display: inline-block; font-size: .64rem; font-weight: 800; letter-spacing: .5px; padding: 2px 7px;
   border-radius: 6px; margin-left: 6px; vertical-align: middle; }
 .cm-b-new { background: var(--gold-500); color: var(--navy-800); }
-.cm-b-unread { background: rgba(212,175,55,0.18); color: var(--gold-400); border: 1px solid rgba(212,175,55,0.5); }
+.cm-b-unread { background: rgba(212,175,55,0.18); color: var(--gold-ink); border: 1px solid rgba(212,175,55,0.5); }
 .cm-b-err { background: rgba(240,138,126,0.15); color: var(--danger); border: 1px solid rgba(240,138,126,0.5); }
 .cm-b-ok { background: rgba(126,211,166,0.12); color: var(--ok); border: 1px solid rgba(126,211,166,0.45); }
 .cm-b-muted { background: rgba(157,176,207,0.12); color: var(--muted); border: 1px solid rgba(157,176,207,0.35); }
-.cm-card { padding: 14px 16px; border-radius: 14px; background: rgba(18,42,78,0.55);
-  border: 1px solid rgba(212,175,55,0.18); margin-bottom: 4px; }
+.cm-card { padding: 14px 16px; border-radius: 14px; background: #FFFFFF;
+  border: 1px solid rgba(212,175,55,0.35); margin-bottom: 4px; }
 .cm-card .t { font-weight: 700; color: var(--ink); } .cm-card .s { font-size: .82rem; color: var(--muted); margin-top: 3px; }
 .cm-chathead { padding: 10px 14px; border-radius: 12px; background: rgba(212,175,55,0.07);
   border: 1px solid rgba(212,175,55,0.25); margin-bottom: 6px; font-size: .86rem; color: var(--muted); }
-.cm-chathead b { color: var(--gold-200); }
+.cm-chathead b { color: var(--ink); }
 
 .stButton > button[kind="primary"] { color: #0B1F3A; font-weight: 700; }
 
