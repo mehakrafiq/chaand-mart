@@ -2,6 +2,11 @@
 #     docker compose up
 # Both boxes below come from the SAME image (built from our Dockerfile).
 # Compose also gives them a private network, so they can find each other by name.
+#
+# Keys are NEVER written in this file. Each box gets them when it starts:
+#   * from a .env file next to this file, if you made one (copy .env.example), and/or
+#   * from this computer's own settings: a line like "- ANTHROPIC_API_KEY" with no value
+#     means "pass in the value this computer already has".
 
 services:
 
@@ -11,7 +16,12 @@ services:
     image: chaand-mart:1.0        # the name and version of that image
     ports:
       - "8501:8501"               # laptop door 8501 -> box door 8501
-    env_file: .env                # the keys are handed over when the box starts, never packed inside
+    env_file:
+      - path: .env                # the keys are handed over when the box starts, never packed inside
+        required: false           # no .env? fine, the lines below still pass keys in
+    environment:
+      - ANTHROPIC_API_KEY         # the Claude key, taken from this computer
+      - CHAAND_TODAY=2026-11-15   # the shop's pretend "today", so sample orders are in their window
     volumes:
       - chat_logs:/app/chat_logs  # chats are kept OUTSIDE the box, so a restart doesn't wipe them
     restart: unless-stopped       # if the box crashes, start it again by itself
@@ -20,10 +30,14 @@ services:
   book-server:
     image: chaand-mart:1.0
     command: ["python", "book_server.py", "--http"]
-    env_file: .env
+    env_file:
+      - path: .env
+        required: false
     environment:
-      BOOK_SERVER_HOST: "0.0.0.0"               # answer visitors from outside the box
-      BOOK_SERVER_ALLOWED_HOSTS: "book-server"  # other boxes reach it by this name
+      - BOOK_SERVER_TOKEN                       # the password other AIs must send, taken from this computer
+      - BOOK_SERVER_HOST=0.0.0.0                # answer visitors from outside the box
+      - BOOK_SERVER_ALLOWED_HOSTS=book-server   # other boxes reach it by this name
+      - CHAAND_TODAY=2026-11-15
     ports:
       - "8765:8765"
     restart: unless-stopped
